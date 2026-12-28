@@ -1,22 +1,25 @@
 
-# GetJOBS — v0.1.0
+# GetJOBS — v0.2.0
 
-GetJOBS is a web-based job recruitment platform under development, designed to connect job applicants and employers.
+GetJOBS is a web-based job recruitment platform featuring a responsive homepage and job search interface.
 
 ## Features
 
-- Initial Node.js project setup
 - Express.js web server
-- Basic homepage route
+- Responsive homepage
+- Job listing interface
+- Job search functionality
+- HTML, CSS and JavaScript frontend
 - Docker containerization
-- Docker Compose configuration
 
 ## Technology Stack
 
+- HTML
+- CSS
+- JavaScript
 - Node.js
 - Express.js
 - Docker
-- Docker Compose
 
 ## Prerequisites
 
@@ -26,27 +29,15 @@ GetJOBS is a web-based job recruitment platform under development, designed to c
 
 ## Installation
 
-### 1. Clone the repository
-
 ```powershell
 git clone https://github.com/IkanPausGit/GetJOBS_SSDev.git
 cd GetJOBS
-git checkout v0.1.0
-```
-
-### 2. Configure the environment
-
-```powershell
+git checkout v0.2.0
 node scripts/setup-lab.cjs
-```
-
-### 3. Build and start Docker
-
-```powershell
 docker compose --env-file .env.docker up -d --build
 ```
 
-### 4. Access the application
+## Access the Application
 
 Open [http://localhost:3443](http://localhost:3443).
 

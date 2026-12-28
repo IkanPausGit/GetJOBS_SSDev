@@ -1,7 +1,7 @@
-name: getjobs-0-1-0
+name: getjobs-0-2-0
 services:
   gateway:
-    image: getjobs:0.1.0
+    image: getjobs:0.2.0
     build:
       context: .
       dockerfile: Dockerfile
