@@ -1,7 +1,54 @@
-name: getjobs-0-2-0
+name: getjobs-0-3-0
 services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Required}
+      MYSQL_ROOT_HOST: localhost
+      DB_PASSWORD: ${DB_PASSWORD:?Required}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Required}
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD:?Required}
+      AUDIT_DB_PASSWORD: ${AUDIT_DB_PASSWORD:?Required}
+    volumes:
+    - mysql_data:/var/lib/mysql
+    - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    - ./database/init/05-create-users.sh:/docker-entrypoint-initdb.d/05-create-users.sh:ro
+    networks:
+    - getjobs-network
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - 'MYSQL_PWD="$$DB_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -u getjobs_app -D getjobs_db -e "SELECT 1 FROM jobs LIMIT 1"
+
+        '
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+  mysql-key:
+    image: mysql:8.4
+    user: 0:0
+    network_mode: none
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+    - mysql_data:/var/lib/mysql:ro
+    - mysql_public:/mysql-public
+    entrypoint:
+    - /bin/sh
+    - -ec
+    command:
+    - 'cp /var/lib/mysql/public_key.pem /mysql-public/mysql-public-key.pem
+
+      chmod 444 /mysql-public/mysql-public-key.pem
+
+      echo "MySQL public key is ready."
+
+      '
   gateway:
-    image: getjobs:0.2.0
+    image: getjobs:0.3.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -33,8 +80,24 @@ services:
       USER_INTERNAL_KEY: ${USER_INTERNAL_KEY:?Required}
       RECRUITMENT_INTERNAL_KEY: ${RECRUITMENT_INTERNAL_KEY:?Required}
       FILE_INTERNAL_KEY: ${FILE_INTERNAL_KEY:?Required}
+      DB_HOST: mysql
+      DB_PORT: '3306'
+      DB_PUBLIC_KEY_PATH: /mysql-public/mysql-public-key.pem
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Required}
+      DB_NAME: ${DB_NAME}
     ports:
     - 127.0.0.1:3443:3443
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mysql-key:
+        condition: service_completed_successfully
+    volumes:
+    - mysql_public:/mysql-public:ro
 networks:
   getjobs-network:
     driver: bridge
+volumes:
+  mysql_data: null
+  mysql_public: null
