@@ -1,0 +1,40 @@
+name: getjobs-0-1-0
+services:
+  gateway:
+    image: getjobs:0.1.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+    - getjobs-network
+    security_opt:
+    - no-new-privileges:true
+    command:
+    - node
+    - server.js
+    environment:
+      BIND_HOST: 0.0.0.0
+      GETJOBS_LAB_ONLY: 'yes'
+      AUTH_HOST: auth
+      AUTH_PORT: '3001'
+      USER_HOST: users
+      USER_PORT: '3002'
+      RECRUITMENT_HOST: recruitment
+      RECRUITMENT_PORT: '3003'
+      FILE_HOST: files
+      FILE_PORT: '3004'
+      AUDIT_HOST: audit
+      AUDIT_PORT: '3005'
+      AUTH_INTERNAL_KEY: ${AUTH_INTERNAL_KEY:?Required}
+      AUDIT_INTERNAL_KEY: ${AUDIT_INTERNAL_KEY:?Required}
+      HTTPS_ENABLED: 'false'
+      PORT: '3443'
+      USER_INTERNAL_KEY: ${USER_INTERNAL_KEY:?Required}
+      RECRUITMENT_INTERNAL_KEY: ${RECRUITMENT_INTERNAL_KEY:?Required}
+      FILE_INTERNAL_KEY: ${FILE_INTERNAL_KEY:?Required}
+    ports:
+    - 127.0.0.1:3443:3443
+networks:
+  getjobs-network:
+    driver: bridge

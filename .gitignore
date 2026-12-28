@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+!.env.example
+!.env.docker.example
+certs/
+*.pem
+*.key
+data/
+uploads/
+*.log
+*.zip
+evidence-*.json
