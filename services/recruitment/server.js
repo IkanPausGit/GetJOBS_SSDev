@@ -8,6 +8,7 @@ require('dotenv').config();
 
 const express = require('express');
 const db = require('./db');
+const { auditTrail } = require('../../config/audit');
 
 const app = express();
 
@@ -22,6 +23,7 @@ if (!INTERNAL_KEY || INTERNAL_KEY.length < 32) {
 }
 
 app.disable('x-powered-by');
+app.use(auditTrail('recruitment'));
 app.use(express.json({ limit: '16kb' }));
 
 // Internal service protection
@@ -201,6 +203,8 @@ app.post('/jobs',
                 job.description.trim()
             ]
         );
+
+        req.auditTargetId = result.insertId;
 
         res.status(201).json({
             message: 'Job published successfully',

@@ -7,6 +7,7 @@ require('dotenv').config();
 
 const express = require('express');
 const path = require('path');
+const { auditTrail } = require('./config/audit');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -28,6 +29,7 @@ const fileLimiter = fileRateLimit({
 
 // Disable Express identification header
 app.disable('x-powered-by');
+app.use(auditTrail('gateway'));
 
 // Serve frontend files
 app.use(express.static(
@@ -260,15 +262,6 @@ app.get(
 
 app.get('/api/applications/me',
     recruitmentProxy);
-
-// Start server
-app.listen(PORT, process.env.BIND_HOST || '127.0.0.1', () => {
-
-    console.log(
-        `GetJOBS is running at http://localhost:${PORT}`
-    );
-
-});
 
 // Authentication API gateway
 app.all('/api/auth/:action',
@@ -682,3 +675,77 @@ async function applicationDocumentProxy(req, res, endpoint) {
     }
 
 }
+
+// Audit Logging API Gateway
+
+async function auditProxy(req, res, endpoint) {
+
+    try {
+
+        const response = await fetch(
+
+            `http://${process.env.AUDIT_HOST || '127.0.0.1'}:${
+                process.env.AUDIT_PORT || 3005
+            }${endpoint}`,
+
+            {
+
+                headers: {
+
+                    'x-internal-key':
+                        process.env.AUDIT_INTERNAL_KEY,
+
+                    cookie: req.headers.cookie || ''
+
+                },
+
+                signal: AbortSignal.timeout(10000)
+
+            }
+
+        );
+
+        const data = await response.json();
+
+        res.set('Cache-Control', 'no-store');
+
+        res.status(response.status).json(data);
+
+    } catch (error) {
+
+        res.status(503).json({
+
+            message: 'Audit Logging Service unavailable'
+
+        });
+
+    }
+
+}
+
+
+// Administrator: retrieve audit events
+
+app.get('/api/audit/events', (req, res) => {
+
+    return auditProxy(req, res, '/events');
+
+});
+
+
+// Administrator: retrieve security statistics
+
+app.get('/api/audit/summary', (req, res) => {
+
+    return auditProxy(req, res, '/summary');
+
+});
+
+// Start server
+app.listen(PORT, process.env.BIND_HOST || '127.0.0.1', () => {
+
+    console.log(
+        `GetJOBS is running at http://localhost:${PORT}`
+    );
+
+});

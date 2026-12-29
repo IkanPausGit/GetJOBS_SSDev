@@ -1,4 +1,4 @@
-name: getjobs-0-7-0
+name: getjobs-0-8-0
 services:
   mysql:
     image: mysql:8.4
@@ -15,6 +15,7 @@ services:
     - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     - ./database/auth-schema.sql:/docker-entrypoint-initdb.d/02-auth-schema.sql:ro
     - ./database/user-schema.sql:/docker-entrypoint-initdb.d/03-user-schema.sql:ro
+    - ./database/audit-schema.sql:/docker-entrypoint-initdb.d/04-audit-schema.sql:ro
     - ./database/init/05-create-users.sh:/docker-entrypoint-initdb.d/05-create-users.sh:ro
     networks:
     - getjobs-network
@@ -50,7 +51,7 @@ services:
 
       '
   auth:
-    image: getjobs:0.7.0
+    image: getjobs:0.8.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -93,7 +94,7 @@ services:
       AUTH_DB_NAME: ${AUTH_DB_NAME}
       RECRUITMENT_INTERNAL_KEY: ${RECRUITMENT_INTERNAL_KEY:?Required}
   users:
-    image: getjobs:0.7.0
+    image: getjobs:0.8.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -136,7 +137,7 @@ services:
       USER_DB_NAME: ${USER_DB_NAME}
       USER_INTERNAL_KEY: ${USER_INTERNAL_KEY:?Required}
   recruitment:
-    image: getjobs:0.7.0
+    image: getjobs:0.8.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -180,7 +181,7 @@ services:
       RECRUITMENT_INTERNAL_KEY: ${RECRUITMENT_INTERNAL_KEY:?Required}
       FILE_INTERNAL_KEY: ${FILE_INTERNAL_KEY:?Required}
   files:
-    image: getjobs:0.7.0
+    image: getjobs:0.8.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -211,8 +212,50 @@ services:
       FILE_INTERNAL_KEY: ${FILE_INTERNAL_KEY:?Required}
     volumes:
     - resume_data:/app/data/resumes
+  audit:
+    image: getjobs:0.8.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+    - getjobs-network
+    security_opt:
+    - no-new-privileges:true
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mysql-key:
+        condition: service_completed_successfully
+    volumes:
+    - mysql_public:/mysql-public:ro
+    command:
+    - node
+    - services/audit/server.js
+    environment:
+      BIND_HOST: 0.0.0.0
+      GETJOBS_LAB_ONLY: 'yes'
+      AUTH_HOST: auth
+      AUTH_PORT: '3001'
+      USER_HOST: users
+      USER_PORT: '3002'
+      RECRUITMENT_HOST: recruitment
+      RECRUITMENT_PORT: '3003'
+      FILE_HOST: files
+      FILE_PORT: '3004'
+      AUDIT_HOST: audit
+      AUDIT_PORT: '3005'
+      AUTH_INTERNAL_KEY: ${AUTH_INTERNAL_KEY:?Required}
+      AUDIT_INTERNAL_KEY: ${AUDIT_INTERNAL_KEY:?Required}
+      HTTPS_ENABLED: 'false'
+      DB_HOST: mysql
+      DB_PORT: '3306'
+      DB_PUBLIC_KEY_PATH: /mysql-public/mysql-public-key.pem
+      AUDIT_DB_USER: ${AUDIT_DB_USER}
+      AUDIT_DB_PASSWORD: ${AUDIT_DB_PASSWORD:?Required}
+      AUDIT_DB_NAME: ${AUDIT_DB_NAME}
   gateway:
-    image: getjobs:0.7.0
+    image: getjobs:0.8.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -251,9 +294,11 @@ services:
         condition: service_started
       auth:
         condition: service_started
-      recruitment:
-        condition: service_started
       users:
+        condition: service_started
+      audit:
+        condition: service_started
+      recruitment:
         condition: service_started
 networks:
   getjobs-network:
