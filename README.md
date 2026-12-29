@@ -1,37 +1,50 @@
 
-# GetJOBS — v0.5.0
+# GetJOBS — v0.6.0
 
-GetJOBS is a web-based job recruitment platform providing job searches, user authentication, profile management and role-based application functionality.
+GetJOBS is a web-based recruitment platform that enables employers to manage job vacancies and applicants to search and apply for available positions.
 
 ## Features
 
-- Responsive homepage
-- Database-driven job listings
+### General
+
 - User registration and authentication
-- Password hashing and session management
 - User profile management
 - Role-based access control
-- Applicant and employer functionality
-- Administrative user management
-- User dashboard
-- Docker containerization
+- Responsive dashboard
+- Job listing and search
+
+### Applicant
+
+- Browse available jobs
+- Submit job applications
+- View submitted applications
+- Track application status
+
+### Employer
+
+- Create job vacancies
+- Manage job listings
+- Review received applications
+- Update application status
+
+### Administrator
+
+- Manage user accounts and roles
 
 ## Architecture
 
 - API Gateway
 - Authentication Microservice
 - User Management Microservice
+- Recruitment Microservice
 - MySQL Database
 
 ## Technology Stack
 
-| Component | Technology |
-|-----------|------------|
-| Frontend | HTML, CSS, JavaScript |
-| Backend | Node.js, Express.js |
-| Database | MySQL |
-| Authentication | bcrypt, Session Cookies |
-| Containerization | Docker, Docker Compose |
+- HTML, CSS and JavaScript
+- Node.js and Express.js
+- MySQL
+- Docker and Docker Compose
 
 ## Prerequisites
 
@@ -44,7 +57,7 @@ GetJOBS is a web-based job recruitment platform providing job searches, user aut
 ```powershell
 git clone https://github.com/IkanPausGit/GetJOBS_SSDev.git
 cd GetJOBS
-git checkout v0.5.0
+git checkout v0.6.0
 node scripts/setup-lab.cjs
 docker compose --env-file .env.docker up -d --build
 ```
@@ -52,12 +65,6 @@ docker compose --env-file .env.docker up -d --build
 ## Access the Application
 
 Open [http://localhost:3443](http://localhost:3443).
-
-## User Roles
-
-- Applicant
-- Employer
-- Administrator
 
 ## Stop the Application
 
