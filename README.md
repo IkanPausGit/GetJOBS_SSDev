@@ -55,7 +55,7 @@ docker compose --env-file .env.docker up -d --build
 
 ## Access the Application
 
-Open [http://localhost:3443](http://localhost:3443).
+Open [http://localhost:3000](http://localhost:3000).
 
 ## Docker Management
 
