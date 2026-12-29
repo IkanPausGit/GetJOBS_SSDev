@@ -1,24 +1,26 @@
 
-# GetJOBS — v0.4.0
+# GetJOBS — v0.5.0
 
-GetJOBS is a web-based job recruitment platform supporting database-driven job searches, user registration and authentication.
+GetJOBS is a web-based job recruitment platform providing job searches, user authentication, profile management and role-based application functionality.
 
 ## Features
 
 - Responsive homepage
 - Database-driven job listings
-- Job search functionality
-- User registration
-- User login and logout
-- Authentication microservice
-- Password hashing using bcrypt
-- Session management
+- User registration and authentication
+- Password hashing and session management
+- User profile management
+- Role-based access control
+- Applicant and employer functionality
+- Administrative user management
+- User dashboard
 - Docker containerization
 
 ## Architecture
 
 - API Gateway
 - Authentication Microservice
+- User Management Microservice
 - MySQL Database
 
 ## Technology Stack
@@ -42,7 +44,7 @@ GetJOBS is a web-based job recruitment platform supporting database-driven job s
 ```powershell
 git clone https://github.com/IkanPausGit/GetJOBS_SSDev.git
 cd GetJOBS
-git checkout v0.4.0
+git checkout v0.5.0
 node scripts/setup-lab.cjs
 docker compose --env-file .env.docker up -d --build
 ```
@@ -50,6 +52,12 @@ docker compose --env-file .env.docker up -d --build
 ## Access the Application
 
 Open [http://localhost:3443](http://localhost:3443).
+
+## User Roles
+
+- Applicant
+- Employer
+- Administrator
 
 ## Stop the Application
 
