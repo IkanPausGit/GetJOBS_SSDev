@@ -1,35 +1,22 @@
 
-# GetJOBS — v0.6.0
+# GetJOBS — v0.7.0
 
-GetJOBS is a web-based recruitment platform that enables employers to manage job vacancies and applicants to search and apply for available positions.
+GetJOBS is a web-based recruitment platform supporting job vacancy management, job applications, resume uploads and application document management.
 
 ## Features
-
-### General
 
 - User registration and authentication
 - User profile management
 - Role-based access control
-- Responsive dashboard
 - Job listing and search
-
-### Applicant
-
-- Browse available jobs
-- Submit job applications
-- View submitted applications
-- Track application status
-
-### Employer
-
-- Create job vacancies
-- Manage job listings
-- Review received applications
-- Update application status
-
-### Administrator
-
-- Manage user accounts and roles
+- Job vacancy management
+- Job application submission
+- Application status tracking
+- Resume upload and replacement
+- Resume download and deletion
+- Application document attachments
+- PDF file size restrictions
+- Authorized recruiter access to application documents
 
 ## Architecture
 
@@ -37,14 +24,18 @@ GetJOBS is a web-based recruitment platform that enables employers to manage job
 - Authentication Microservice
 - User Management Microservice
 - Recruitment Microservice
+- File Management Microservice
 - MySQL Database
 
 ## Technology Stack
 
-- HTML, CSS and JavaScript
-- Node.js and Express.js
-- MySQL
-- Docker and Docker Compose
+| Component | Technology |
+|-----------|------------|
+| Frontend | HTML, CSS, JavaScript |
+| Backend | Node.js, Express.js |
+| Database | MySQL |
+| File Management | Node.js File System |
+| Containerization | Docker, Docker Compose |
 
 ## Prerequisites
 
@@ -57,7 +48,7 @@ GetJOBS is a web-based recruitment platform that enables employers to manage job
 ```powershell
 git clone https://github.com/IkanPausGit/GetJOBS_SSDev.git
 cd GetJOBS
-git checkout v0.6.0
+git checkout v0.7.0
 node scripts/setup-lab.cjs
 docker compose --env-file .env.docker up -d --build
 ```
@@ -65,6 +56,13 @@ docker compose --env-file .env.docker up -d --build
 ## Access the Application
 
 Open [http://localhost:3443](http://localhost:3443).
+
+## Docker Management
+
+```powershell
+docker compose --env-file .env.docker ps
+docker compose --env-file .env.docker logs -f
+```
 
 ## Stop the Application
 

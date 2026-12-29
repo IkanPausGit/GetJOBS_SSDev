@@ -1,4 +1,4 @@
-name: getjobs-0-6-0
+name: getjobs-0-7-0
 services:
   mysql:
     image: mysql:8.4
@@ -50,7 +50,7 @@ services:
 
       '
   auth:
-    image: getjobs:0.6.0
+    image: getjobs:0.7.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -93,7 +93,7 @@ services:
       AUTH_DB_NAME: ${AUTH_DB_NAME}
       RECRUITMENT_INTERNAL_KEY: ${RECRUITMENT_INTERNAL_KEY:?Required}
   users:
-    image: getjobs:0.6.0
+    image: getjobs:0.7.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -136,7 +136,7 @@ services:
       USER_DB_NAME: ${USER_DB_NAME}
       USER_INTERNAL_KEY: ${USER_INTERNAL_KEY:?Required}
   recruitment:
-    image: getjobs:0.6.0
+    image: getjobs:0.7.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -179,8 +179,40 @@ services:
       DB_NAME: ${DB_NAME}
       RECRUITMENT_INTERNAL_KEY: ${RECRUITMENT_INTERNAL_KEY:?Required}
       FILE_INTERNAL_KEY: ${FILE_INTERNAL_KEY:?Required}
+  files:
+    image: getjobs:0.7.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+    - getjobs-network
+    security_opt:
+    - no-new-privileges:true
+    command:
+    - node
+    - services/files/server.js
+    environment:
+      BIND_HOST: 0.0.0.0
+      GETJOBS_LAB_ONLY: 'yes'
+      AUTH_HOST: auth
+      AUTH_PORT: '3001'
+      USER_HOST: users
+      USER_PORT: '3002'
+      RECRUITMENT_HOST: recruitment
+      RECRUITMENT_PORT: '3003'
+      FILE_HOST: files
+      FILE_PORT: '3004'
+      AUDIT_HOST: audit
+      AUDIT_PORT: '3005'
+      AUTH_INTERNAL_KEY: ${AUTH_INTERNAL_KEY:?Required}
+      AUDIT_INTERNAL_KEY: ${AUDIT_INTERNAL_KEY:?Required}
+      HTTPS_ENABLED: 'false'
+      FILE_INTERNAL_KEY: ${FILE_INTERNAL_KEY:?Required}
+    volumes:
+    - resume_data:/app/data/resumes
   gateway:
-    image: getjobs:0.6.0
+    image: getjobs:0.7.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -215,6 +247,8 @@ services:
     ports:
     - 127.0.0.1:3443:3443
     depends_on:
+      files:
+        condition: service_started
       auth:
         condition: service_started
       recruitment:
@@ -227,3 +261,4 @@ networks:
 volumes:
   mysql_data: null
   mysql_public: null
+  resume_data: null
