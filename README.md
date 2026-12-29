@@ -1,17 +1,25 @@
 
-# GetJOBS — v0.3.0
+# GetJOBS — v0.4.0
 
-GetJOBS is a web-based job recruitment platform that provides database-driven job listings and search functionality.
+GetJOBS is a web-based job recruitment platform supporting database-driven job searches, user registration and authentication.
 
 ## Features
 
 - Responsive homepage
-- MySQL database integration
 - Database-driven job listings
-- Job search API
-- Database connection health check
-- Parameterized database queries
+- Job search functionality
+- User registration
+- User login and logout
+- Authentication microservice
+- Password hashing using bcrypt
+- Session management
 - Docker containerization
+
+## Architecture
+
+- API Gateway
+- Authentication Microservice
+- MySQL Database
 
 ## Technology Stack
 
@@ -20,6 +28,7 @@ GetJOBS is a web-based job recruitment platform that provides database-driven jo
 | Frontend | HTML, CSS, JavaScript |
 | Backend | Node.js, Express.js |
 | Database | MySQL |
+| Authentication | bcrypt, Session Cookies |
 | Containerization | Docker, Docker Compose |
 
 ## Prerequisites
@@ -33,27 +42,14 @@ GetJOBS is a web-based job recruitment platform that provides database-driven jo
 ```powershell
 git clone https://github.com/IkanPausGit/GetJOBS_SSDev.git
 cd GetJOBS
-git checkout v0.3.0
+git checkout v0.4.0
 node scripts/setup-lab.cjs
 docker compose --env-file .env.docker up -d --build
-```
-
-Verify container status:
-
-```powershell
-docker compose --env-file .env.docker ps
 ```
 
 ## Access the Application
 
 Open [http://localhost:3443](http://localhost:3443).
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | /api/jobs | Retrieve and search jobs |
-| GET | /api/health | Check database connectivity |
 
 ## Stop the Application
 

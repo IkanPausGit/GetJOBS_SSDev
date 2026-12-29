@@ -1,4 +1,4 @@
-name: getjobs-0-3-0
+name: getjobs-0-4-0
 services:
   mysql:
     image: mysql:8.4
@@ -13,6 +13,7 @@ services:
     volumes:
     - mysql_data:/var/lib/mysql
     - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    - ./database/auth-schema.sql:/docker-entrypoint-initdb.d/02-auth-schema.sql:ro
     - ./database/init/05-create-users.sh:/docker-entrypoint-initdb.d/05-create-users.sh:ro
     networks:
     - getjobs-network
@@ -47,8 +48,51 @@ services:
       echo "MySQL public key is ready."
 
       '
+  auth:
+    image: getjobs:0.4.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+    - getjobs-network
+    security_opt:
+    - no-new-privileges:true
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mysql-key:
+        condition: service_completed_successfully
+    volumes:
+    - mysql_public:/mysql-public:ro
+    command:
+    - node
+    - services/auth/server.js
+    environment:
+      BIND_HOST: 0.0.0.0
+      GETJOBS_LAB_ONLY: 'yes'
+      AUTH_HOST: auth
+      AUTH_PORT: '3001'
+      USER_HOST: users
+      USER_PORT: '3002'
+      RECRUITMENT_HOST: recruitment
+      RECRUITMENT_PORT: '3003'
+      FILE_HOST: files
+      FILE_PORT: '3004'
+      AUDIT_HOST: audit
+      AUDIT_PORT: '3005'
+      AUTH_INTERNAL_KEY: ${AUTH_INTERNAL_KEY:?Required}
+      AUDIT_INTERNAL_KEY: ${AUDIT_INTERNAL_KEY:?Required}
+      HTTPS_ENABLED: 'false'
+      DB_HOST: mysql
+      DB_PORT: '3306'
+      DB_PUBLIC_KEY_PATH: /mysql-public/mysql-public-key.pem
+      AUTH_DB_USER: ${AUTH_DB_USER}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Required}
+      AUTH_DB_NAME: ${AUTH_DB_NAME}
+      RECRUITMENT_INTERNAL_KEY: ${RECRUITMENT_INTERNAL_KEY:?Required}
   gateway:
-    image: getjobs:0.3.0
+    image: getjobs:0.4.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -89,6 +133,8 @@ services:
     ports:
     - 127.0.0.1:3443:3443
     depends_on:
+      auth:
+        condition: service_started
       mysql:
         condition: service_healthy
       mysql-key:
