@@ -22,7 +22,7 @@ docker compose --env-file .env.docker up -d --build
 docker compose --env-file .env.docker ps
 ```
 
-Open https://localhost:3443. Stop the current version when finished:
+Open https://localhost:3000. Stop the current version when finished:
 
 ```powershell
 docker compose --env-file .env.docker down
