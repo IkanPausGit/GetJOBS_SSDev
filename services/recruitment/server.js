@@ -1,11 +1,7 @@
 
-if (process.env.GETJOBS_LAB_ONLY !== 'yes') {
-    throw new Error('Start this snapshot only in its isolated Docker lab.');
-}
-
-
 require('dotenv').config();
 
+const network = require('../../config/network');
 const express = require('express');
 const db = require('./db');
 const { auditTrail } = require('../../config/audit');
@@ -47,7 +43,7 @@ function requireRole(...roles) {
         try {
 
             const response = await fetch(
-                `http://${process.env.AUTH_HOST || '127.0.0.1'}:${process.env.AUTH_PORT || 3001}/me`,
+                `${network.auth}/me`,
                 {
                     headers: {
                         'x-internal-key':
@@ -382,9 +378,7 @@ app.post(
             // from the file upload microservice
 
             const resumeResponse = await fetch(
-                `http://${process.env.FILE_HOST || '127.0.0.1'}:${
-                    process.env.FILE_PORT || 3004
-                }/resume/download`,
+                `${network.files}/resume/download`,
                 {
                     headers: {
                         cookie: req.headers.cookie || '',
@@ -524,8 +518,8 @@ app.get('/jobs/:id/applications',
 
         const [jobs] = await db.execute(
             `SELECT id FROM jobs
-             WHERE id = ? AND employer_id = ?`,
-            [Number(req.params.id), req.user.id]
+             WHERE id = ?`,
+            [Number(req.params.id)]
         );
 
         if (!jobs.length) {
@@ -542,12 +536,84 @@ app.get('/jobs/:id/applications',
                     (a.cover_letter_pdf IS NOT NULL) AS has_cover_letter
              FROM applications a
              JOIN jobs j ON a.job_id = j.id
-             WHERE a.job_id = ?
-             AND j.employer_id = ?`,
-            [Number(req.params.id), req.user.id]
+             WHERE a.job_id = ?`,
+            [Number(req.params.id)]
         );
 
-        res.json(applications);
+        if (applications.length === 0) {
+            return res.json([]);
+        }
+
+        // Retrieve unique applicant IDs
+
+        const applicantIds = [...new Set(
+            applications.map(
+                application => Number(application.applicant_id)
+            )
+        )];
+
+        const applicantNames = new Map();
+
+        // Retrieve names from Authentication Microservice
+
+        for (let i = 0; i < applicantIds.length; i += 100) {
+
+            const response = await fetch(
+                `${network.auth}/internal/applicant-names`,
+                {
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json',
+
+                        'x-internal-key':
+                            process.env.AUTH_INTERNAL_KEY,
+
+                        'x-recruitment-key':
+                            process.env.RECRUITMENT_INTERNAL_KEY,
+
+                        'Cookie': req.headers.cookie || ''
+                    },
+
+                    body: JSON.stringify({
+                        ids: applicantIds.slice(i, i + 100)
+                    }),
+
+                    signal: AbortSignal.timeout(5000)
+                }
+            );
+
+            if (!response.ok) {
+                return res.status(503).json({
+                    message: 'Unable to retrieve applicant names'
+                });
+            }
+
+            const users = await response.json();
+
+            users.forEach(user => {
+                applicantNames.set(
+                    Number(user.id),
+                    user.full_name
+                );
+            });
+        }
+
+        // Attach applicant names to application records
+
+        const updatedApplications = applications.map(
+            application => ({
+
+                ...application,
+
+                applicant_name: applicantNames.get(
+                    Number(application.applicant_id)
+                ) || 'Name unavailable'
+
+            })
+        );
+
+        res.json(updatedApplications);
     }
 );
 
@@ -678,9 +744,7 @@ function requireDocumentRole(requiredRole) {
         try {
 
             const response = await fetch(
-                `http://${process.env.AUTH_HOST || '127.0.0.1'}:${
-                    process.env.AUTH_PORT || 3001
-                }/me`,
+                `${network.auth}/me`,
                 {
                     headers: {
                         cookie: req.headers.cookie || '',
@@ -862,7 +926,7 @@ app.get(
     }
 );
 
-app.listen(PORT, process.env.BIND_HOST || '127.0.0.1', () => {
+app.listen(PORT, network.bindHost, () => {
 
     console.log(
         `Recruitment Service running on port ${PORT}`

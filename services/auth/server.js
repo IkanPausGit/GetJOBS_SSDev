@@ -1,11 +1,11 @@
 
-if (process.env.GETJOBS_LAB_ONLY !== 'yes') {
-    throw new Error('Start this snapshot only in its isolated Docker lab.');
-}
-
-
 require('dotenv').config();
 
+if (process.env.GETJOBS_LAB_ONLY !== 'yes') {
+    throw new Error('Training copy: run only using the isolated lab Compose project');
+}
+
+const network = require('../../config/network');
 const express = require('express');
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
@@ -41,7 +41,7 @@ app.use((req, res, next) => {
     next();
 });
 
-// Limit repeated login and registration attempts
+// Limit repeated registration attempts
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 10,
@@ -89,7 +89,7 @@ app.post('/register', authLimiter, async (req, res) => {
             full_name.length > 100 ||
             !validEmail(email) ||
             typeof password !== 'string' ||
-            password.length < 1 ||
+            password.length < 12 ||
             Buffer.byteLength(password, 'utf8') > 72 ||
             !['applicant', 'employer'].includes(role)
         ) {
@@ -367,6 +367,63 @@ function requireRole(...allowedRoles) {
     };
 }
 
+app.post(
+    '/internal/applicant-names',
+
+    requireSession,
+    requireRole('employer'),
+
+    async (req, res) => {
+
+        if (
+            !process.env.RECRUITMENT_INTERNAL_KEY ||
+            req.get('x-recruitment-key') !==
+                process.env.RECRUITMENT_INTERNAL_KEY
+        ) {
+            return res.status(403).json({
+                message: 'Access denied'
+            });
+        }
+
+        const ids = req.body?.ids;
+
+        if (
+            !Array.isArray(ids) ||
+            ids.length === 0 ||
+            ids.length > 100 ||
+            !ids.every(id =>
+                Number.isSafeInteger(id) && id > 0
+            )
+        ) {
+            return res.status(400).json({
+                message: 'Invalid applicant IDs'
+            });
+        }
+
+        try {
+
+            const placeholders =
+                ids.map(() => '?').join(',');
+
+            const [users] = await db.execute(
+                `SELECT id, full_name
+                 FROM users
+                 WHERE id IN (${placeholders})`,
+                ids
+            );
+
+            res.json(users);
+
+        } catch (error) {
+
+            res.status(500).json({
+                message: 'Unable to retrieve applicant names'
+            });
+
+        }
+    }
+);
+
 // Administrator: retrieve registered accounts
 app.get(
     '/accounts',
@@ -603,8 +660,8 @@ app.use((error, req, res, next) => {
 });
 
 // Start authentication microservice
-app.listen(PORT, process.env.BIND_HOST || '127.0.0.1', () => {
-    console.log(
-        `Authentication service running on port ${PORT}`
+app.listen(PORT, network.bindHost, () => {
+    console.log(`Authentication service running on port ${PORT}`
+
     );
 });

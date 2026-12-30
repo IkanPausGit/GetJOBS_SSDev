@@ -1,11 +1,7 @@
 
-if (process.env.GETJOBS_LAB_ONLY !== 'yes') {
-    throw new Error('Start this snapshot only in its isolated Docker lab.');
-}
-
-
 require('dotenv').config();
 
+const network = require('../../config/network');
 const express = require('express');
 const db = require('./db');
 const { auditTrail } = require('../../config/audit');
@@ -43,7 +39,7 @@ async function requireAuth(req, res, next) {
     try {
 
         const response = await fetch(
-            `http://${process.env.AUTH_HOST || '127.0.0.1'}:${process.env.AUTH_PORT || 3001}/me`,
+            `${network.auth}/me`,
             {
                 headers: {
                     'x-internal-key':
@@ -171,7 +167,7 @@ app.use((error, req, res, next) => {
 
 });
 
-app.listen(PORT, process.env.BIND_HOST || '127.0.0.1', () => {
+app.listen(PORT, network.bindHost, () => {
 
     console.log(
         `User Management Service running on port ${PORT}`

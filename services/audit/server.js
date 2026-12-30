@@ -1,23 +1,14 @@
-
-if (process.env.GETJOBS_LAB_ONLY !== 'yes') {
-    throw new Error('Start this snapshot only in its isolated Docker lab.');
-}
-
 require('dotenv').config();
 
+const network = require('../../config/network');
 const express = require('express');
-
 const db = require('./db');
-
 const {
     isAllowedEvent,
     safeAuditId
 } = require('../../config/audit');
-
 const app = express();
-
 const PORT = Number(process.env.AUDIT_PORT) || 3005;
-
 const INTERNAL_KEY = process.env.AUDIT_INTERNAL_KEY;
 
 
@@ -69,9 +60,7 @@ async function requireAdmin(req, res, next) {
 
         const response = await fetch(
 
-            `http://${process.env.AUTH_HOST || '127.0.0.1'}:${
-                process.env.AUTH_PORT || 3001
-            }/me`,
+            `${network.auth}/me`,
 
             {
 
@@ -356,7 +345,7 @@ async function startServer() {
 
     await db.execute('SELECT 1');
 
-    app.listen(PORT, process.env.BIND_HOST || '127.0.0.1', () => {
+    app.listen(PORT, network.bindHost, () => {
 
         console.log(
             `Audit Logging Service running on port ${PORT}`

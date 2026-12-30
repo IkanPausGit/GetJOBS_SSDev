@@ -1,16 +1,78 @@
-
-if (process.env.GETJOBS_LAB_ONLY !== 'yes') {
-    throw new Error('Start this snapshot only in its isolated Docker lab.');
-}
-
 require('dotenv').config();
 
+if (process.env.GETJOBS_LAB_ONLY !== 'yes') {
+    throw new Error('Training copy: run only using the isolated lab Compose project');
+}
+
+const network = require('./config/network');
+const https = require('node:https');
+const fs = require('node:fs');
 const express = require('express');
 const path = require('path');
 const { auditTrail } = require('./config/audit');
 
 const app = express();
+
+app.disable('x-powered-by');
+
+const helmet = require('helmet');
+
+app.use(helmet({
+
+    contentSecurityPolicy: {
+
+        directives: {
+
+            defaultSrc: ["'self'"],
+
+            scriptSrc: ["'self'"],
+
+            scriptSrcAttr: ["'unsafe-inline'"],
+
+            styleSrc: ["'self'", "'unsafe-inline'"],
+
+            imgSrc: ["'self'", "data:"],
+
+            connectSrc: ["'self'"],
+
+            objectSrc: ["'none'"],
+
+            frameAncestors: null,
+
+            upgradeInsecureRequests: null
+
+        }
+
+    },
+
+    frameguard: false,
+
+    referrerPolicy: {
+
+        policy: 'no-referrer'
+
+    },
+
+    strictTransportSecurity: false
+
+}));
+
 const PORT = Number(process.env.PORT) || 3000;
+
+const HTTPS_ENABLED =
+    process.env.HTTPS_ENABLED === 'true';
+
+const PROTOCOL = HTTPS_ENABLED
+    ? 'https'
+    : 'http';
+
+const ALLOWED_ORIGINS = new Set([
+
+    `${PROTOCOL}://localhost:${PORT}`,
+
+    `${PROTOCOL}://127.0.0.1:${PORT}`
+
+]);
 
 // File request rate limiter
 
@@ -43,6 +105,15 @@ app.get('/', (req, res) => {
     );
 });
 
+// Prevent caching of API responses
+
+app.use('/api', (req, res, next) => {
+
+    res.setHeader('Cache-Control', 'no-store');
+
+    next();
+
+});
 
 // User Management API gateway
 app.all(
@@ -63,17 +134,14 @@ app.all(
 
                 const origin = req.get('origin');
 
-                if (
-                    origin &&
-                    ![
-                        `http://localhost:${PORT}`,
-                        `http://127.0.0.1:${PORT}`
-                    ].includes(origin)
-                ) {
+                if (origin && !ALLOWED_ORIGINS.has(origin)) {
 
                     return res.status(403).json({
+
                         message: 'Invalid request origin'
+
                     });
+
                 }
 
                 if (
@@ -88,7 +156,7 @@ app.all(
             }
 
             const response = await fetch(
-                `http://${process.env.USER_HOST || '127.0.0.1'}:${process.env.USER_PORT || 3002}/profile`,
+                `${network.users}/profile`,
                 {
 
                     method: req.method,
@@ -136,13 +204,8 @@ async function recruitmentProxy(req, res) {
 
             const origin = req.get('origin');
 
-            if (
-                origin &&
-                ![
-                    `http://localhost:${PORT}`,
-                    `http://127.0.0.1:${PORT}`
-                ].includes(origin)
-            ) {
+            if (origin && !ALLOWED_ORIGINS.has(origin)) {
+
                 return res.status(403).json({
                     message: 'Invalid request origin'
                 });
@@ -166,8 +229,7 @@ async function recruitmentProxy(req, res) {
         const servicePath = req.path.slice(4);
 
         const response = await fetch(
-            `http://${process.env.RECRUITMENT_HOST || '127.0.0.1'}:${process.env.RECRUITMENT_PORT || 3003}`
-            + servicePath + requestURL.search,
+            network.recruitment + servicePath + requestURL.search,
             {
                 method: req.method,
 
@@ -296,16 +358,12 @@ app.all('/api/auth/:action',
 
             const origin = req.get('origin');
 
-            if (
-                origin &&
-                ![
-                    `http://localhost:${PORT}`,
-                    `http://127.0.0.1:${PORT}`
-                ].includes(origin)
-            ) {
+            if (origin && !ALLOWED_ORIGINS.has(origin)) {
+
                 return res.status(403).json({
                     message: 'Invalid request origin'
                 });
+
             }
 
             if (
@@ -319,7 +377,7 @@ app.all('/api/auth/:action',
         }
 
         const response = await fetch(
-            `http://${process.env.AUTH_HOST || '127.0.0.1'}:${process.env.AUTH_PORT || 3001}/${action}`,
+            `${network.auth}/${action}`,
             {
                 method: req.method,
 
@@ -371,16 +429,13 @@ app.use('/api/files', fileLimiter);
 
 // Protect file-changing requests
 
+// Protect file-changing requests
+
 function protectFileRequest(req, res, next) {
 
     const origin = req.headers.origin;
 
-    const allowedOrigins = [
-        `http://localhost:${PORT}`,
-        `http://127.0.0.1:${PORT}`
-    ];
-
-    if (origin && !allowedOrigins.includes(origin)) {
+    if (origin && !ALLOWED_ORIGINS.has(origin)) {
 
         return res.status(403).json({
             message: 'Invalid request origin'
@@ -464,7 +519,7 @@ async function fileProxy(req, res, endpoint) {
         }
 
         const response = await fetch(
-            `http://${process.env.FILE_HOST || '127.0.0.1'}:${FILE_PORT}${endpoint}`,
+            `${network.files}${endpoint}`,
             options
         );
 
@@ -630,9 +685,7 @@ async function applicationDocumentProxy(req, res, endpoint) {
         }
 
         const response = await fetch(
-            `http://${process.env.RECRUITMENT_HOST || '127.0.0.1'}:${
-                process.env.RECRUITMENT_PORT || 3003
-            }${endpoint}`,
+            `${network.recruitment}${endpoint}`,
             options
         );
 
@@ -684,9 +737,7 @@ async function auditProxy(req, res, endpoint) {
 
         const response = await fetch(
 
-            `http://${process.env.AUDIT_HOST || '127.0.0.1'}:${
-                process.env.AUDIT_PORT || 3005
-            }${endpoint}`,
+            `${network.audit}${endpoint}`,
 
             {
 
@@ -741,11 +792,45 @@ app.get('/api/audit/summary', (req, res) => {
 
 });
 
-// Start server
-app.listen(PORT, process.env.BIND_HOST || '127.0.0.1', () => {
+// Start API Gateway
 
-    console.log(
-        `GetJOBS is running at http://localhost:${PORT}`
-    );
+if (HTTPS_ENABLED) {
 
-});
+    const httpsOptions = {
+
+        key: fs.readFileSync(
+            process.env.HTTPS_KEY_PATH
+        ),
+
+        cert: fs.readFileSync(
+            process.env.HTTPS_CERT_PATH
+        ),
+
+        minVersion: 'TLSv1.2'
+
+    };
+
+    https.createServer(httpsOptions, app)
+        .listen(PORT, network.bindHost, () => {
+
+            console.log(
+                `GetJOBS is running at https://localhost:${PORT}`
+            );
+
+        });
+
+} else {
+
+    app.listen(PORT, network.bindHost, () => {
+
+        console.warn(
+            'WARNING: HTTPS is disabled. Local development only.'
+        );
+
+        console.log(
+            `GetJOBS is running at http://localhost:${PORT}`
+        );
+
+    });
+
+}

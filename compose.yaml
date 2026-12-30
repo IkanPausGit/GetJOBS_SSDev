@@ -1,4 +1,4 @@
-name: getjobs-0-8-0
+name: getjobs-0-9-0
 services:
   mysql:
     image: mysql:8.4
@@ -51,7 +51,7 @@ services:
 
       '
   auth:
-    image: getjobs:0.8.0
+    image: getjobs:0.9.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -85,7 +85,7 @@ services:
       AUDIT_PORT: '3005'
       AUTH_INTERNAL_KEY: ${AUTH_INTERNAL_KEY:?Required}
       AUDIT_INTERNAL_KEY: ${AUDIT_INTERNAL_KEY:?Required}
-      HTTPS_ENABLED: 'false'
+      HTTPS_ENABLED: 'true'
       DB_HOST: mysql
       DB_PORT: '3306'
       DB_PUBLIC_KEY_PATH: /mysql-public/mysql-public-key.pem
@@ -94,7 +94,7 @@ services:
       AUTH_DB_NAME: ${AUTH_DB_NAME}
       RECRUITMENT_INTERNAL_KEY: ${RECRUITMENT_INTERNAL_KEY:?Required}
   users:
-    image: getjobs:0.8.0
+    image: getjobs:0.9.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -128,7 +128,7 @@ services:
       AUDIT_PORT: '3005'
       AUTH_INTERNAL_KEY: ${AUTH_INTERNAL_KEY:?Required}
       AUDIT_INTERNAL_KEY: ${AUDIT_INTERNAL_KEY:?Required}
-      HTTPS_ENABLED: 'false'
+      HTTPS_ENABLED: 'true'
       DB_HOST: mysql
       DB_PORT: '3306'
       DB_PUBLIC_KEY_PATH: /mysql-public/mysql-public-key.pem
@@ -137,7 +137,7 @@ services:
       USER_DB_NAME: ${USER_DB_NAME}
       USER_INTERNAL_KEY: ${USER_INTERNAL_KEY:?Required}
   recruitment:
-    image: getjobs:0.8.0
+    image: getjobs:0.9.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -171,7 +171,7 @@ services:
       AUDIT_PORT: '3005'
       AUTH_INTERNAL_KEY: ${AUTH_INTERNAL_KEY:?Required}
       AUDIT_INTERNAL_KEY: ${AUDIT_INTERNAL_KEY:?Required}
-      HTTPS_ENABLED: 'false'
+      HTTPS_ENABLED: 'true'
       DB_HOST: mysql
       DB_PORT: '3306'
       DB_PUBLIC_KEY_PATH: /mysql-public/mysql-public-key.pem
@@ -181,7 +181,7 @@ services:
       RECRUITMENT_INTERNAL_KEY: ${RECRUITMENT_INTERNAL_KEY:?Required}
       FILE_INTERNAL_KEY: ${FILE_INTERNAL_KEY:?Required}
   files:
-    image: getjobs:0.8.0
+    image: getjobs:0.9.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -208,12 +208,12 @@ services:
       AUDIT_PORT: '3005'
       AUTH_INTERNAL_KEY: ${AUTH_INTERNAL_KEY:?Required}
       AUDIT_INTERNAL_KEY: ${AUDIT_INTERNAL_KEY:?Required}
-      HTTPS_ENABLED: 'false'
+      HTTPS_ENABLED: 'true'
       FILE_INTERNAL_KEY: ${FILE_INTERNAL_KEY:?Required}
     volumes:
     - resume_data:/app/data/resumes
   audit:
-    image: getjobs:0.8.0
+    image: getjobs:0.9.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -247,7 +247,7 @@ services:
       AUDIT_PORT: '3005'
       AUTH_INTERNAL_KEY: ${AUTH_INTERNAL_KEY:?Required}
       AUDIT_INTERNAL_KEY: ${AUDIT_INTERNAL_KEY:?Required}
-      HTTPS_ENABLED: 'false'
+      HTTPS_ENABLED: 'true'
       DB_HOST: mysql
       DB_PORT: '3306'
       DB_PUBLIC_KEY_PATH: /mysql-public/mysql-public-key.pem
@@ -255,7 +255,7 @@ services:
       AUDIT_DB_PASSWORD: ${AUDIT_DB_PASSWORD:?Required}
       AUDIT_DB_NAME: ${AUDIT_DB_NAME}
   gateway:
-    image: getjobs:0.8.0
+    image: getjobs:0.9.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -282,13 +282,17 @@ services:
       AUDIT_PORT: '3005'
       AUTH_INTERNAL_KEY: ${AUTH_INTERNAL_KEY:?Required}
       AUDIT_INTERNAL_KEY: ${AUDIT_INTERNAL_KEY:?Required}
-      HTTPS_ENABLED: 'false'
+      HTTPS_ENABLED: 'true'
       PORT: '3000'
       USER_INTERNAL_KEY: ${USER_INTERNAL_KEY:?Required}
       RECRUITMENT_INTERNAL_KEY: ${RECRUITMENT_INTERNAL_KEY:?Required}
       FILE_INTERNAL_KEY: ${FILE_INTERNAL_KEY:?Required}
+      HTTPS_KEY_PATH: /app/certs/localhost-key.pem
+      HTTPS_CERT_PATH: /app/certs/localhost.pem
     ports:
     - 127.0.0.1:3000:3000
+    volumes:
+    - ./certs:/app/certs:ro
     depends_on:
       files:
         condition: service_started
